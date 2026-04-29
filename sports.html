@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Sports Registration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:
+linear-gradient(rgba(255,255,255,0.35),rgba(255,255,255,0.35)),
+url('background.jpeg');
+background-size:cover;
+background-position:center;
+background-attachment:fixed;
+}
+
+.page{
+display:none;
+width:95%;
+max-width:1200px;
+text-align:center;
+padding:20px;
+}
+
+.active{
+display:block;
+}
+
+.hero{
+background:rgba(255,255,255,0.85);
+padding:50px;
+border-radius:20px;
+box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+
+button{
+padding:8px 14px;
+margin:5px;
+background:#ffb300;
+border:none;
+border-radius:20px;
+font-weight:bold;
+cursor:pointer;
+font-size:12px;
+}
+
+button:hover{
+background:#ff8c00;
+color:white;
+}
+
+input,select{
+display:block;
+margin:6px auto;
+padding:8px;
+width:260px;
+border-radius:6px;
+border:1px solid #ccc;
+font-size:12px;
+}
+
+.event-box{
+background:rgba(255,255,255,0.85);
+padding:10px;
+border-radius:10px;
+margin:5px;
+display:inline-block;
+cursor:pointer;
+font-size:12px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+background:white;
+font-size:11px;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:5px;
+}
+
+th{
+background:#ffb300;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME -->
+<div id="home" class="page active">
+<div class="hero">
+<h1>Sports Registration</h1>
+<p>Sports Championship Registration Portal</p>
+<button onclick="showPage('studentLogin')">Student Login</button>
+<button onclick="showPage('adminLogin')">Admin Login</button>
+</div>
+</div>
+
+<!-- STUDENT LOGIN -->
+<div id="studentLogin" class="page">
+<h3>Student Login</h3>
+<input id="sreg" placeholder="Registration Number">
+<button onclick="studentLogin()">Login</button>
+</div>
+
+<!-- CATEGORY -->
+<div id="category" class="page">
+<h3>Select Category</h3>
+<button onclick="loadTeamEvents()">Team Events</button>
+<button onclick="loadIndividualEvents()">Individual Events</button>
+</div>
+
+<!-- EVENTS -->
+<div id="events" class="page">
+<h3>Select Event</h3>
+<div id="eventList"></div>
+</div>
+
+<!-- REGISTER -->
+<div id="register" class="page">
+<h3 id="eventTitle"></h3>
+
+<input id="teamName" placeholder="Team Name" style="display:none;">
+<input id="leaderName" placeholder="Leader Name">
+<input id="leaderReg" placeholder="Leader Reg">
+<input id="leaderPhone" placeholder="Leader Phone">
+
+<select id="year" onchange="generateSections()">
+<option value="">Select Year</option>
+<option value="2">2 Year</option>
+<option value="3">3 Year</option>
+<option value="4">4 Year</option>
+</select>
+
+<select id="section">
+<option value="">Select Section</option>
+</select>
+
+<div id="teamArea"></div>
+
+<button onclick="saveData()">Submit</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="adminLogin" class="page">
+<h3>Admin Login</h3>
+<input id="adminId" placeholder="Admin ID">
+<input type="password" id="adminPass" placeholder="Password">
+<button onclick="adminLogin()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page">
+<h3>Admin Dashboard</h3>
+<button onclick="downloadExcel()">Download Excel</button>
+<div id="tableArea"></div>
+</div>
+
+<script>
+
+let currentType="";
+let currentEvent="";
+let teamSize=1;
+
+/* DEFAULT PASSWORD */
+if(!localStorage.getItem("adminPass")){
+localStorage.setItem("adminPass","Thopuri");
+}
+
+/* PAGE CHANGE */
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+history.pushState({page:id},"","#"+id);
+setTimeout(enableEnterMove,100);
+}
+
+/* NATURAL BROWSER BACK */
+window.onpopstate=function(e){
+if(e.state && e.state.page){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(e.state.page).classList.add("active");
+}else{
+showPage("home");
+}
+};
+
+/* ENTER BUTTON ALL PAGES */
+function enableEnterMove(){
+let fields=document.querySelectorAll(".active input,.active select,.active button");
+
+fields.forEach((field,index)=>{
+field.onkeydown=function(e){
+if(e.key==="Enter"){
+e.preventDefault();
+
+let next=fields[index+1];
+
+if(next){
+next.focus();
+}else{
+field.click();
+}
+}
+};
+});
+}
+
+/* STUDENT LOGIN */
+function studentLogin(){
+let reg=document.getElementById("sreg").value.trim();
+
+if(reg==""){
+alert("Enter Registration Number");
+return;
+}
+
+showPage("category");
+}
+
+/* SECTION */
+function generateSections(){
+
+let year=document.getElementById("year").value;
+let section=document.getElementById("section");
+
+section.innerHTML="<option value=''>Select Section</option>";
+
+let total=6;
+
+if(year=="2") total=24;
+if(year=="3") total=22;
+if(year=="4") total=6;
+
+for(let i=1;i<=total;i++){
+section.innerHTML+=`<option value="${i}">${i}</option>`;
+}
+}
+
+/* EVENTS */
+function loadTeamEvents(){
+
+currentType="Team";
+
+let events=[
+{name:"Cricket",size:15},
+{name:"Football",size:16},
+{name:"Kabaddi",size:10},
+{name:"Kho-Kho",size:12},
+{name:"Basketball",size:10},
+{name:"Volleyball",size:10}
+];
+
+renderEvents(events);
+}
+
+function loadIndividualEvents(){
+
+currentType="Individual";
+
+let events=[
+{name:"Chess",size:1},
+{name:"Badminton",size:1},
+{name:"Carrom",size:1},
+{name:"100m Race",size:1},
+{name:"Long Jump",size:1}
+];
+
+renderEvents(events);
+}
+
+function renderEvents(events){
+
+let html="";
+
+events.forEach(e=>{
+html+=`<div class="event-box" onclick="openRegister('${e.name}',${e.size})">${e.name}</div>`;
+});
+
+document.getElementById("eventList").innerHTML=html;
+
+showPage("events");
+}
+
+/* OPEN FORM */
+function openRegister(name,size){
+
+currentEvent=name;
+teamSize=size;
+
+document.getElementById("eventTitle").innerText=name+" Registration";
+
+document.getElementById("teamName").style.display=(currentType=="Team")?"block":"none";
+
+let html="";
+
+if(currentType=="Team"){
+for(let i=1;i<=teamSize;i++){
+html+=`<input class="playerInput" placeholder="Player ${i} Name">`;
+}
+}
+
+document.getElementById("teamArea").innerHTML=html;
+
+showPage("register");
+}
+
+/* SAVE */
+function saveData(){
+
+let teamName=document.getElementById("teamName").value.trim();
+let leaderName=document.getElementById("leaderName").value.trim();
+let leaderReg=document.getElementById("leaderReg").value.trim();
+let leaderPhone=document.getElementById("leaderPhone").value.trim();
+let year=document.getElementById("year").value;
+let section=document.getElementById("section").value;
+
+if(leaderName=="" || leaderReg=="" || leaderPhone=="" || year=="" || section==""){
+alert("Fill all fields");
+return;
+}
+
+let players=[];
+
+document.querySelectorAll(".playerInput").forEach(x=>{
+players.push(x.value.trim());
+});
+
+let data=JSON.parse(localStorage.getItem("registrations")) || [];
+
+data.push({
+event:currentEvent,
+type:currentType,
+teamName:teamName,
+leaderName:leaderName,
+leaderReg:leaderReg,
+leaderPhone:leaderPhone,
+year:year,
+section:section,
+players:players
+});
+
+localStorage.setItem("registrations",JSON.stringify(data));
+
+alert("Registration Submitted Successfully");
+
+showPage("home");
+}
+
+/* ADMIN LOGIN */
+function adminLogin(){
+
+let id=document.getElementById("adminId").value.trim();
+let pass=document.getElementById("adminPass").value.trim();
+
+if(id=="070801" && pass==localStorage.getItem("adminPass")){
+loadDashboard();
+showPage("dashboard");
+}else{
+alert("Wrong ID or Password");
+}
+}
+
+/* DASHBOARD */
+function loadDashboard(){
+
+let data=JSON.parse(localStorage.getItem("registrations")) || [];
+
+let html="<table>";
+html+="<tr><th>Event</th><th>Team</th><th>Leader</th><th>Year</th><th>Section</th></tr>";
+
+data.forEach(d=>{
+html+=`<tr>
+<td>${d.event}</td>
+<td>${d.teamName || "-"}</td>
+<td>${d.leaderName}</td>
+<td>${d.year}</td>
+<td>${d.section}</td>
+</tr>`;
+});
+
+html+="</table>";
+
+document.getElementById("tableArea").innerHTML=html;
+}
+
+/* DOWNLOAD EXCEL */
+function downloadExcel(){
+
+let data=JSON.parse(localStorage.getItem("registrations")) || [];
+
+let csv="Event,Team,Leader,Reg No,Phone,Year,Section\n";
+
+data.forEach(d=>{
+csv+=`${d.event},${d.teamName || ""},${d.leaderName},${d.leaderReg},${d.leaderPhone},${d.year},${d.section}\n`;
+});
+
+let blob=new Blob([csv],{type:"text/csv"});
+let url=URL.createObjectURL(blob);
+
+let a=document.createElement("a");
+a.href=url;
+a.download="sports_registrations.csv";
+a.click();
+
+URL.revokeObjectURL(url);
+}
+
+enableEnterMove();
+
+</script>
+
+</body>
+</html>
